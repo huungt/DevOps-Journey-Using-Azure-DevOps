@@ -115,3 +115,50 @@ stages:
             inputs:
               targetPath: $(Build.ArtifactStagingDirectory)/production.tfplan
               artifact: terraform-plan
+
+  - stage: Apply
+    displayName: Apply Terraform plan
+    dependsOn: Plan
+    condition: succeeded()
+    jobs:
+      - deployment: Apply
+        displayName: Deploy infrastructure
+        environment: production
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - task: TerraformInstaller@1
+                  displayName: Install Terraform
+                  inputs:
+                    terraformVersion: $(terraformVersion)
+
+                - task: DownloadPipelineArtifact@2
+                  displayName: Download Terraform plan
+                  inputs:
+                    artifact: terraform-plan
+                    path: $(Pipeline.Workspace)/terraform-plan
+
+                - task: TerraformTask@5
+                  displayName: Initialize Terraform
+                  inputs:
+                    provider: azurerm
+                    command: init
+                    workingDirectory: $(terraformWorkingDirectory)
+                    backendServiceArm: $(backendServiceArm)
+                    backendAzureRmResourceGroupName: $(backendAzureRmResourceGroupName)
+                    backendAzureRmStorageAccountName: $(backendAzureRmStorageAccountName)
+                    backendAzureRmContainerName: $(backendAzureRmContainerName)
+                    backendAzureRmKey: $(backendAzureRmKey)
+                    backendAzureRmUseEntraIdForAuthentication: true
+
+                - task: TerraformTask@5
+                  displayName: Apply approved Terraform plan
+                  inputs:
+                    provider: azurerm
+                    command: apply
+                    workingDirectory: $(terraformWorkingDirectory)
+                    commandOptions: $(Pipeline.Workspace)/terraform-plan/production.tfplan
+                    environmentServiceNameAzureRM: $(backendServiceArm)
