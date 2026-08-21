@@ -1,0 +1,117 @@
+name: $(BuildDefinitionName)_$(Date:yyyyMMdd)$(Rev:.r)
+
+trigger: none
+pr: none
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  - name: backendServiceArm
+    value: azure-service-connection
+
+  - name: backendAzureRmResourceGroupName
+    value: devops-journey-tfstate-rg
+
+  - name: backendAzureRmStorageAccountName
+    value: devopsjourney02e53b
+
+  - name: backendAzureRmContainerName
+    value: tfstate
+
+  - name: backendAzureRmKey
+    value: production.tfstate
+
+  - name: environment
+    value: production
+
+  - name: terraformVersion
+    value: 1.15.9
+
+  - name: terraformWorkingDirectory
+    value: $(System.DefaultWorkingDirectory)/labs/2-AzureDevOps-Terraform-Pipeline/terraform
+
+stages:
+  - stage: Validate
+    displayName: Validate Terraform
+    jobs:
+      - job: Validate
+        displayName: Format and validate
+        steps:
+          - checkout: self
+
+          - task: TerraformInstaller@1
+            displayName: Install Terraform
+            inputs:
+              terraformVersion: $(terraformVersion)
+
+          - bash: terraform fmt -check -recursive
+            displayName: Check Terraform formatting
+            workingDirectory: $(terraformWorkingDirectory)
+
+          - task: TerraformTask@5
+            displayName: Initialize Terraform
+            inputs:
+              provider: azurerm
+              command: init
+              workingDirectory: $(terraformWorkingDirectory)
+              backendServiceArm: $(backendServiceArm)
+              backendAzureRmResourceGroupName: $(backendAzureRmResourceGroupName)
+              backendAzureRmStorageAccountName: $(backendAzureRmStorageAccountName)
+              backendAzureRmContainerName: $(backendAzureRmContainerName)
+              backendAzureRmKey: $(backendAzureRmKey)
+              backendAzureRmUseEntraIdForAuthentication: true
+
+          - task: TerraformTask@5
+            displayName: Validate Terraform
+            inputs:
+              provider: azurerm
+              command: validate
+              workingDirectory: $(terraformWorkingDirectory)
+
+  - stage: Plan
+    displayName: Create Terraform plan
+    dependsOn: Validate
+    condition: succeeded()
+    jobs:
+      - job: Plan
+        displayName: Plan infrastructure
+        steps:
+          - checkout: self
+
+          - task: TerraformInstaller@1
+            displayName: Install Terraform
+            inputs:
+              terraformVersion: $(terraformVersion)
+
+          - task: TerraformTask@5
+            displayName: Initialize Terraform
+            inputs:
+              provider: azurerm
+              command: init
+              workingDirectory: $(terraformWorkingDirectory)
+              backendServiceArm: $(backendServiceArm)
+              backendAzureRmResourceGroupName: $(backendAzureRmResourceGroupName)
+              backendAzureRmStorageAccountName: $(backendAzureRmStorageAccountName)
+              backendAzureRmContainerName: $(backendAzureRmContainerName)
+              backendAzureRmKey: $(backendAzureRmKey)
+              backendAzureRmUseEntraIdForAuthentication: true
+
+          - task: TerraformTask@5
+            name: terraformPlan
+            displayName: Create Terraform plan
+            inputs:
+              provider: azurerm
+              command: plan
+              workingDirectory: $(terraformWorkingDirectory)
+              commandOptions: >-
+                -input=false
+                -var-file="../vars/$(environment).tfvars"
+                -out="$(Build.ArtifactStagingDirectory)/production.tfplan"
+              environmentServiceNameAzureRM: $(backendServiceArm)
+
+          - task: PublishPipelineArtifact@1
+            displayName: Publish Terraform plan
+            inputs:
+              targetPath: $(Build.ArtifactStagingDirectory)/production.tfplan
+              artifact: terraform-plan

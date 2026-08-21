@@ -1,0 +1,19 @@
+module "aks" {
+  resource_group_name       = var.resource_group_name
+  aks_admin_group_object_id = var.aks_admin_group_object_id
+  source                    = "./modules/aks"
+  name                      = var.aks_name
+  kubernetes_version        = var.kubernetes_version
+  agent_count               = var.agent_count
+  vm_size                   = var.vm_size
+  location                  = var.location
+  environment               = var.environment
+}
+
+module "acr" {
+  resource_group_name = var.resource_group_name
+  source              = "./modules/acr"
+  name                = var.acr_name
+  location            = var.location
+  environment         = var.environment
+}
