@@ -17,3 +17,9 @@ module "acr" {
   location            = var.location
   environment         = var.environment
 }
+
+resource "azurerm_role_assignment" "aks_acr_pull" {
+  scope                = module.acr.id
+  role_definition_name = "AcrPull"
+  principal_id         = module.aks.kubelet_object_id
+}
