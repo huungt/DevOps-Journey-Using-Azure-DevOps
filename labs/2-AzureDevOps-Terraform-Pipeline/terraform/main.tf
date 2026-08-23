@@ -18,6 +18,16 @@ module "acr" {
   environment         = var.environment
 }
 
+module "appinsights" {
+  source                       = "./modules/appinsights"
+  resource_group_name          = var.resource_group_name
+  location                     = var.location
+  application_insights_name    = var.application_insights_name
+  log_analytics_workspace_name = var.log_analytics_workspace_name
+  daily_quota_gb               = var.log_analytics_daily_quota_gb
+  environment                  = var.environment
+}
+
 resource "azurerm_role_assignment" "aks_acr_pull" {
   scope                = module.acr.id
   role_definition_name = "AcrPull"

@@ -14,4 +14,9 @@ vm_size            = "Standard_D2s_v5"
 # ACR
 acr_name = "devopsjourney02e53b"
 
+# Monitoring
+application_insights_name       = "devopsjourney02e53b-appi"
+log_analytics_workspace_name    = "devopsjourney02e53b-law"
+log_analytics_daily_quota_gb    = 0.1
+
 environment = "production"

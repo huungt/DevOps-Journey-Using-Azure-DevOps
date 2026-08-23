@@ -47,3 +47,19 @@ variable "resource_group_name" {
   type        = string
   description = "Name of the existing Azure resource group"
 }
+
+variable "application_insights_name" {
+  type        = string
+  description = "Name of Application Insights"
+}
+
+variable "log_analytics_workspace_name" {
+  type        = string
+  description = "Name of the Log Analytics workspace"
+}
+
+variable "log_analytics_daily_quota_gb" {
+  type        = number
+  description = "Daily Log Analytics ingestion limit in GB"
+  default     = 0.1
+}
