@@ -19,6 +19,11 @@ resource "azurerm_kubernetes_cluster" "k8s" {
     name       = "system"
     node_count = var.agent_count
     vm_size    = var.vm_size
+    upgrade_settings {
+      max_surge                     = "10%"
+      drain_timeout_in_minutes      = 0
+      node_soak_duration_in_minutes = 0
+    }
   }
 
   identity {
