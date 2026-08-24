@@ -33,7 +33,6 @@ namespace aspnet_core_dotnet_core
 
             // Enable Application Insights for telemetries. Update the instrumentation key in 'appsettings.json' to transfer the events.
             services.AddApplicationInsightsTelemetry();
-            services.AddApplicationInsightsKubernetesEnricher();
 
             services.AddRazorPages();
         }
