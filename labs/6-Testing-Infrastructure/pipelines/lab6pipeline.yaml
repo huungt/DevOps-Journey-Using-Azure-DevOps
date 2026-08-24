@@ -1,0 +1,43 @@
+name: $(BuildDefinitionName)_$(Date:yyyyMMdd)$(Rev:.r)
+
+trigger: none
+pr: none
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  azureServiceConnection: azure-service-connection
+  testScript: labs/6-Testing-Infrastructure/scripts/infrastructure-tests.sh
+
+stages:
+  - stage: InfrastructureTests
+    displayName: Test Azure infrastructure
+    jobs:
+      - job: RunInfrastructureTests
+        displayName: Run infrastructure tests
+        steps:
+          - checkout: self
+
+          - task: AzureCLI@2
+            displayName: Run Azure infrastructure tests
+            inputs:
+              azureSubscription: $(azureServiceConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              workingDirectory: $(System.DefaultWorkingDirectory)
+              inlineScript: |
+                chmod +x "$(testScript)"
+
+                TEST_RESULTS_FILE="$(Agent.TempDirectory)/infrastructure-test-results.xml" \
+                  "$(testScript)"
+
+          - task: PublishTestResults@2
+            displayName: Publish infrastructure test results
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: JUnit
+              testResultsFiles: $(Agent.TempDirectory)/infrastructure-test-results.xml
+              testRunTitle: Azure Infrastructure Tests
+              failTaskOnFailedTests: true
+              publishRunAttachments: true
