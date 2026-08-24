@@ -1,0 +1,8 @@
+---
+lockfile_version: 1
+depends:
+- name: inspec-azure
+  resolved_source:
+    url: https://github.com/inspec/inspec-azure/archive/main.tar.gz
+    sha256: 11ce406e99ae9ef9bf41886a7c14d4501a2b48728c0058654d2edf26722d7ad6
+  version_constraints: []
