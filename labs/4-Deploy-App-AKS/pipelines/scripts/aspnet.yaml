@@ -25,6 +25,8 @@ spec:
                 secretKeyRef:
                   name: appinsights
                   key: connection-string
+            - name: OTEL_SERVICE_NAME
+              value: devopsjourney-app
           resources:
             requests:
               cpu: 100m
