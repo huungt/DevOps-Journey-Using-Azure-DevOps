@@ -1,0 +1,118 @@
+name: $(BuildDefinitionName)_$(Date:yyyyMMdd)$(Rev:.r)
+
+trigger:
+  batch: true
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - labs/3-Deploy-App-to-ACR/aspnet-core-dotnet-core/**
+      - labs/5-CICD/pipelines/**
+
+pr: none
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  - group: devopsjourney-secrets
+
+  - name: azureServiceConnection
+    value: azure-service-connection
+
+  - name: dockerRegistryServiceConnection
+    value: acr-service-connection
+
+  - name: imageRepository
+    value: devopsjourney-app
+
+  - name: dockerfilePath
+    value: $(Build.SourcesDirectory)/labs/3-Deploy-App-to-ACR/aspnet-core-dotnet-core/Dockerfile
+
+  - name: buildContext
+    value: $(Build.SourcesDirectory)/labs/3-Deploy-App-to-ACR/aspnet-core-dotnet-core
+
+  - name: azureResourceGroup
+    value: DevOps-Journey
+
+  - name: aksClusterName
+    value: devopsjourney02e53b
+
+  - name: acrLoginServer
+    value: devopsjourney02e53bacr.azurecr.io
+
+  - name: kubernetesManifest
+    value: $(Build.SourcesDirectory)/labs/5-CICD/pipelines/scripts/aspnet.yaml
+
+stages:
+  - stage: Build
+    displayName: Build and push application
+    jobs:
+      - job: Build
+        displayName: Build application image
+        steps:
+          - checkout: self
+
+          - task: Docker@2
+            displayName: Build and push image to ACR
+            inputs:
+              command: buildAndPush
+              repository: $(imageRepository)
+              Dockerfile: $(dockerfilePath)
+              buildContext: $(buildContext)
+              containerRegistry: $(dockerRegistryServiceConnection)
+              tags: |
+                $(Build.BuildId)
+
+  - stage: Deploy
+    displayName: Deploy application to AKS
+    dependsOn: Build
+    condition: succeeded()
+    jobs:
+      - job: Deploy
+        displayName: Deploy current image
+        steps:
+          - checkout: self
+
+          - task: AzureCLI@2
+            displayName: Deploy application to AKS
+            inputs:
+              azureSubscription: $(azureServiceConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                set -euo pipefail
+
+                az aks get-credentials \
+                  --resource-group "$(azureResourceGroup)" \
+                  --name "$(aksClusterName)" \
+                  --admin \
+                  --overwrite-existing
+
+                IMAGE="$(acrLoginServer)/$(imageRepository):$(Build.BuildId)"
+
+                sed \
+                  "s|__IMAGE__|${IMAGE}|g" \
+                  "$(kubernetesManifest)" \
+                  > "$(Agent.TempDirectory)/aspnet.yaml"
+
+                kubectl create secret generic appinsights \
+                  --from-literal=connection-string="$APPLICATIONINSIGHTS_CONNECTION_STRING" \
+                  --dry-run=client \
+                  --output yaml \
+                  | kubectl apply -f -
+
+                kubectl apply \
+                  -f "$(Agent.TempDirectory)/aspnet.yaml"
+
+                kubectl rollout status \
+                  deployment/devopsjourney-app \
+                  --timeout=300s
+
+                kubectl get pods \
+                  --selector app=devopsjourney-app
+
+                kubectl get service devopsjourney-app
+            env:
+              APPLICATIONINSIGHTS_CONNECTION_STRING: $(ApplicationInsightsConnectionString)
