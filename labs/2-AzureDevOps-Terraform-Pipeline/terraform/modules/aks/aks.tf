@@ -30,6 +30,11 @@ resource "azurerm_kubernetes_cluster" "k8s" {
     type = "SystemAssigned"
   }
 
+  oms_agent {
+    log_analytics_workspace_id      = var.log_analytics_workspace_id
+    msi_auth_for_monitoring_enabled = true
+  }
+
   azure_active_directory_role_based_access_control {
     admin_group_object_ids = [var.aks_admin_group_object_id]
     azure_rbac_enabled     = false
@@ -45,3 +50,4 @@ resource "azurerm_kubernetes_cluster" "k8s" {
     Environment = var.environment
   }
 }
+

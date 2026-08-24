@@ -33,6 +33,11 @@ variable "aks_admin_group_object_id" {
   description = "Object ID of the Entra ID group containing the AKS administrators"
 }
 
+variable "log_analytics_workspace_id" {
+  type        = string
+  description = "Resource ID of the Log Analytics workspace used by Container Insights"
+}
+
 variable "environment" {
   type        = string
   description = "Deployment environment"
