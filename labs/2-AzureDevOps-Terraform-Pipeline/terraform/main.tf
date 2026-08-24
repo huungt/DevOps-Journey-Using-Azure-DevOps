@@ -37,6 +37,53 @@ module "keyvault" {
   environment         = var.environment
 }
 
+resource "azurerm_monitor_data_collection_rule" "container_insights" {
+  name                = "MSCI-${var.location}-${var.aks_name}"
+  resource_group_name = var.resource_group_name
+  location            = var.location
+  description         = "Data collection rule for AKS Container Insights"
+
+  destinations {
+    log_analytics {
+      workspace_resource_id = module.appinsights.workspace_id
+      name                  = "ciworkspace"
+    }
+  }
+
+  data_flow {
+    streams      = ["Microsoft-ContainerInsights-Group-Default"]
+    destinations = ["ciworkspace"]
+  }
+
+  data_sources {
+    extension {
+      name           = "ContainerInsightsExtension"
+      extension_name = "ContainerInsights"
+      streams        = ["Microsoft-ContainerInsights-Group-Default"]
+
+      extension_json = jsonencode({
+        dataCollectionSettings = {
+          interval               = "5m"
+          namespaceFilteringMode = "Exclude"
+          namespaces             = ["kube-system", "gatekeeper-system", "azure-arc"]
+          enableContainerLogV2   = true
+        }
+      })
+    }
+  }
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
+resource "azurerm_monitor_data_collection_rule_association" "container_insights" {
+  name                    = "ContainerInsightsExtension"
+  target_resource_id      = module.aks.id
+  data_collection_rule_id = azurerm_monitor_data_collection_rule.container_insights.id
+  description             = "Associates the Container Insights DCR with the AKS cluster"
+}
+
 resource "azurerm_role_assignment" "aks_acr_pull" {
   scope                = module.acr.id
   role_definition_name = "AcrPull"
