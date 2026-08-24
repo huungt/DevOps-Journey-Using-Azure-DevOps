@@ -28,6 +28,14 @@ module "appinsights" {
   environment                  = var.environment
 }
 
+module "keyvault" {
+  source              = "./modules/keyvault"
+  name                = var.key_vault_name
+  resource_group_name = var.resource_group_name
+  location            = var.location
+  environment         = var.environment
+}
+
 resource "azurerm_role_assignment" "aks_acr_pull" {
   scope                = module.acr.id
   role_definition_name = "AcrPull"

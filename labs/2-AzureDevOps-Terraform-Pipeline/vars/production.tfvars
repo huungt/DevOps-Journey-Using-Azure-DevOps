@@ -19,4 +19,7 @@ application_insights_name       = "devopsjourney02e53b-appi"
 log_analytics_workspace_name    = "devopsjourney02e53b-law"
 log_analytics_daily_quota_gb    = 0.1
 
+# Key Vault
+key_vault_name = "devopsjourney02e53b-kv"
+
 environment = "production"

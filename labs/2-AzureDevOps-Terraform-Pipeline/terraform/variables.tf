@@ -63,3 +63,8 @@ variable "log_analytics_daily_quota_gb" {
   description = "Daily Log Analytics ingestion limit in GB"
   default     = 0.1
 }
+
+variable "key_vault_name" {
+  type        = string
+  description = "Name of the Azure Key Vault"
+}
