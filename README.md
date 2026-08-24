@@ -1,124 +1,67 @@
-# DevOps-Journey-Using-Azure-DevOps
+# DevOps Journey Using Azure DevOps
 
-![Azure-DevOps](https://imgur.com/J2F5qPP.png)
+This repository provisions Azure infrastructure with Terraform, builds a .NET container, deploys it to Azure Kubernetes Service (AKS), validates the environment, and monitors the application.
 
-This tutorial/lab setup is going to take you through a DevOps journey using Azure DevOps. From setting up your pipeline to deploying an application to your Azure Kubernetes cluster!
+The original learning project has been updated to use current tooling, federated identities, and a small cost-conscious Azure environment.
 
-# What you will learn
+## Architecture
 
-In this tutorial/lab, you will learn:
+- Azure Repos stores application, infrastructure, Kubernetes, test, and pipeline code.
+- Azure Pipelines authenticates through workload identity federation.
+- Terraform state is stored in Azure Blob Storage with Microsoft Entra ID authentication.
+- Azure Container Registry stores images tagged with the pipeline build ID.
+- AKS runs one application replica behind a public load balancer.
+- Application Insights receives application telemetry.
+- Log Analytics and Container Insights collect AKS health, inventory, and logs.
+- Azure Key Vault stores the Application Insights connection string.
 
-- Initial setup of Azure DevOps to begin deploying to Azure using Pipelines as code
-- Deploy Azure resources using Terraform modules
-- Deploy a test application to Azure Kubernetes Service
-- An understanding of CI/CD with automated application deployments
-- Test your deployed Azure resources using automated testing
-- Reviewing monitoring and alerting using Application & Container Insights
+## Current stack
 
-This setup is based on a somewhat "real-life" scenario and setup mirrors an example of a real-world setup!
+| Component | Configuration |
+| --- | --- |
+| Terraform | Version 1.10 or later, AzureRM 4.x |
+| Application | ASP.NET Core on .NET 10 |
+| AKS | Free tier, one Standard_D2s_v5 node, Azure CNI Overlay |
+| ACR | Basic, administrator account disabled |
+| Identity | Entra ID, managed identities, workload identity federation |
+| Monitoring | Workspace-based Application Insights and Container Insights |
+| Log Analytics | 30-day retention and 0.1 GB daily cap |
+| Region | Germany West Central |
 
-## Tutorial/labs format
+## Pipelines
 
-Prior to starting the tutorial/labs - please review the below [Prerequisites](prerequisites.md)
+| Pipeline | Definition | Purpose |
+| --- | --- | --- |
+| DevOps Journey - Terraform Infrastructure | labs/2-AzureDevOps-Terraform-Pipeline/pipelines/lab2pipeline.yaml | Validate, plan, approve, and apply infrastructure |
+| DevOps Journey - Application CI-CD | labs/5-CICD/pipelines/lab5pipeline.yaml | Build, publish, and deploy the application |
+| DevOps Journey - Infrastructure Tests | labs/6-Testing-Infrastructure/pipelines/lab6pipeline.yaml | Validate Azure and Kubernetes and publish JUnit results |
 
-Labs are found [here](labs/), complete each one in number sequence 1...2...3...etc
+Infrastructure is separated from application CI/CD so an application change cannot apply Terraform.
 
-1. [Initial Setup](labs/1-Initial-Setup) starts you off with setting up:
-   - [Azure DevOps Setup](labs/1-Initial-Setup/1-Azure-DevOps-Setup.md)
-     - Azure DevOps Organisation Setup
-     - Azure DevOps Project Creation
-     - Azure Service Principal Creation
+## Labs
 
-   - [Azure Terraform setup](labs/1-Initial-Setup/2-Azure-Terraform-Remote-Storage.md)
-     - Create Blob Storage location for Terraform State file
+1. [Initial setup](labs/1-Initial-Setup/README.md)
+2. [Terraform infrastructure pipeline](labs/2-AzureDevOps-Terraform-Pipeline/README.md)
+3. [Build and publish the image](labs/3-Deploy-App-to-ACR/README.md)
+4. [Deploy to AKS](labs/4-Deploy-App-AKS/README.md)
+5. [Application CI/CD](labs/5-CICD/README.md)
+6. [Infrastructure testing](labs/6-Testing-Infrastructure/README.md)
+7. [Monitoring and alerting](labs/7-Monitoring-and-Alerting/README.md)
 
-   - [Create Azure AD Group for AKS Admins](labs/1-Initial-Setup/3-Create-Azure-AD-AKS-Admins.md)
-     - Create Azure AD AKS Admin Group
+Review [prerequisites.md](prerequisites.md) before starting.
 
-2. [Setup Azure DevOps Pipeline](labs/2-AzureDevOps-Terraform-Pipeline) The purpose of this lab is to create all of the Azure cloud services you'll need from an environment/infrastructure perspective to run the test application.
-   - [Pipeline setup](labs/2-AzureDevOps-Terraform-Pipeline/1-Setup-AzureDevOps-Pipeline.md)
-     - Setup Azure DevOps Pipeline
+## Security and cost
 
-3. [Deploy Application to Azure Container Registry](labs/3-Deploy-App-to-ACR) Deploy sample Application to Container Registry.
-   - [Deploy Application to Azure Container Registry](labs/3-Deploy-App-to-ACR/1-Deploy-App-to-ACR.md)
-     - Build the Docker Image Locally
-     - Run The Docker Image Locally
-     - Deploy sample Application to Container Registry
+- Federated service connections replace stored credentials.
+- The Terraform backend uses Entra ID.
+- ACR admin access is disabled, Key Vault uses RBAC, and AKS receives scoped AcrPull.
+- Terraform apply requires an Azure DevOps production-environment approval.
+- AKS uses the Free control-plane tier and one node; ACR uses Basic.
+- Log Analytics is capped at 0.1 GB per day.
+- Container Insights collects every five minutes and filters common system namespaces where supported.
 
-4. [Deploy Application to Azure Kubernetes Cluster](labs/4-Deploy-App-AKS)
-   - [Add AKS ACR Role assignment](labs/4-Deploy-App-AKS/1-Add-AKS-ACR-Role-Assignment.md)
-     - Terraform to add role assignment for AKS managed identity to access the deployed ACR
+Stopping AKS reduces compute cost for a short pause, but other resources can still incur charges. For a multi-day pause, review a Terraform destroy plan and use the approved infrastructure pipeline. Keep remote state storage if the environment will be recreated.
 
-   - [Add Application Insights to Terraform](labs/4-Deploy-App-AKS/2-Add-Application-Insights.md)
-     - Application Insights will be used to monitor the application once deployed!
+## Credits
 
-   - [Add Azure Key Vault to Terraform](labs/4-Deploy-App-AKS/3-Add-KeyVault-to-Terraform.md)
-     - Azure Key Vault will be used to store secrets used within your Azure DevOps Variable Group.
-
-   - [Update Pipeline to Deploy Application to AKS](labs/4-Deploy-App-AKS/4-Update-Pipeline-Deploy-App-AKS.md)
-     - Update Pipeline to Deploy asp Application to AKS
-
-
-5. [Introduce CI/CD](labs/5-CICD)
-   - [Introducing CI/CD to your pipeline](labs/5-CICD/1-Introduce-CI-CD-to-your-Pipeline.md)
-     - Begin CI/CD with Pipeline Trigger for automatic pipeline runs
-
-   - [Automated deployment of your AKS Application](labs/5-CICD/2-Automated-Deployment-AKS-Application.md)
-     - In previous labs; the application was initially manually setup for its build tag. In CI/CD, this would be automated and the Application on the AKS cluster would update each time the pipeline has been ran.
-
-
-6. [Testing your deployed Azure Infrastructure](labs/6-Testing-Infrastructure)
-   - [Testing Infrastructure using Inspec](labs/6-Testing-Infrastructure/1-Testing-Infrastructure-using-Inspec.md)
-     - Using Inspec-Azure to test your Azure Resources
-
-   - [Inspec Testing using Azure DevOps Pipeline](labs/6-Testing-Infrastructure/2-Run-Inspec-Tests-Using-Azure-DevOps.md)
-     - Run Inspec-Tests using Azure DevOps
-     - View Inspec reports in Azure DevOps
-
-
-7. [Monitoring and Alerting](labs/7-Monitoring-and-Alerting)
-   - [Azure Application Insights](labs/7-Monitoring-and-Alerting/1-Application-Insights.md)
-     - Using Application Insights to view telemetry data!
-
-   - [Azure Application Insights Availability Tests](labs/7-Monitoring-and-Alerting/2-Application-Insights-Configure-Availability-Test.md)
-     - Configure availability test using Application Insights
-
-   - [Log Analytics Container Insights](labs/7-Monitoring-and-Alerting/3-Log-Analytics-Container-Insights.md)
-     - Reviewing Log Analytics Container Insights
-
-
-# CI/CD
-
-You will learn how to setup and configure a pipeline that involves CI/CD
-
-![](images/cicdimage.png)
-
-1. Developer changes application source code.
-2. Application is committed to the source code repository in Azure Repos.
-3. Continuous integration triggers application build
-4. Continuous deployment within Azure Pipelines triggers an automated deployment with environment-specific configuration values.
-5. Updated Application is deployed to environment specific Kubernetes cluster
-6. Application Insights collects and analyzes health, performance, and usage data.
-7. Azure Monitor collects and analyzes health, performance, and usage data.
-
-## 🛠️ Author & Community
-
-This project is crafted by **[Harshhaa](https://github.com/NotHarshhaa)** 💡.
-I’d love to hear your feedback! Feel free to share your thoughts.
-
-📧 **Connect with me:**
-
-- **GitHub**: [@NotHarshhaa](https://github.com/NotHarshhaa)
-- **Blog**: [ProDevOpsGuy](https://blog.prodevopsguytech.com)
-- **Telegram Community**: [Join Here](https://t.me/prodevopsguy)
-- **LinkedIn**: [Harshhaa Vardhan Reddy](https://www.linkedin.com/in/harshhaa-vardhan-reddy/)
-
----
-
-## ⭐ Support the Project
-
-If you found this helpful, consider **starring** ⭐ the repository and sharing it with your network! 🚀
-
-### 📢 Stay Connected
-
-![Follow Me](https://imgur.com/2j7GSPs.png)
+Adapted from the educational [DevOps Projects repository](https://github.com/NotHarshhaa/DevOps-Projects). Terraform, pipelines, security, runtime, testing, and monitoring were modernized during this lab.

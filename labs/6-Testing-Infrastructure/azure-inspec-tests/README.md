@@ -1,70 +1,64 @@
-# Azure InSpec Infrastructure Tests
+# Azure InSpec infrastructure tests
 
-This Chef InSpec profile validates the Azure infrastructure used by the DevOps Journey project.
+This optional Chef InSpec profile validates selected Azure resources.
 
-## Tested resources
-
-The profile verifies:
+## Controls
 
 - AKS exists and uses the expected Kubernetes version, node count, Free tier, and Azure CNI Overlay.
-- ACR exists, uses the Basic SKU, and has its administrator account disabled.
-- Key Vault exists with RBAC authorization and soft delete enabled.
-- The Application Insights connection string secret exists in Key Vault.
+- ACR exists, uses Basic, has completed provisioning, and has administrator access disabled.
+- Key Vault exists with successful provisioning, Azure RBAC, and soft delete.
+- The ApplicationInsightsConnectionString secret exists in Key Vault.
 
 ## Requirements
 
 - Azure CLI
 - Chef InSpec 5.24 or later
-- An Azure service principal with:
-  - Reader on the `DevOps-Journey` resource group
-  - Key Vault Secrets User on `devopsjourney02e53b-kv`
+- Temporary service principal with Reader on the DevOps-Journey resource group
+- Key Vault Secrets User on devopsjourney02e53b-kv
 
-## Install profile dependencies
+The client secret is required by the legacy Train Azure driver. Never commit or reuse it.
 
-Run these commands from the InSpec profile directory:
+## Install dependencies
 
-```bash
-inspec vendor .
-inspec check .
-```
+~~~bash
+inspec vendor labs/6-Testing-Infrastructure/azure-inspec-tests
+inspec check labs/6-Testing-Infrastructure/azure-inspec-tests
+~~~
 
-The generated `vendor/` directory is excluded from Git. The `inspec.lock` file is committed to keep the dependency version reproducible.
+The vendor directory is excluded from Git. inspec.lock is committed for reproducibility.
 
 ## Authentication
 
-Set the required credentials as environment variables:
-
-```bash
+~~~bash
 export AZURE_SUBSCRIPTION_ID="<subscription-id>"
 export AZURE_TENANT_ID="<tenant-id>"
 export AZURE_CLIENT_ID="<client-id>"
 export AZURE_CLIENT_SECRET="<client-secret>"
-```
+~~~
 
-Never commit these values or store them in Terraform variable files.
+## Run
 
-For local learning, use a temporary service principal with least-privilege access and delete it immediately after testing.
-
-## Run the tests
-
-Run this command from the repository root:
-
-```bash
+~~~bash
 inspec exec \
   labs/6-Testing-Infrastructure/azure-inspec-tests \
-  --target "azure://${AZURE_TENANT_ID}/${AZURE_SUBSCRIPTION_ID}" \
+  --target "azure://$AZURE_TENANT_ID/$AZURE_SUBSCRIPTION_ID" \
   --reporter cli
-```
+~~~
 
 Expected result:
 
-```text
+~~~text
 Profile Summary: 4 successful controls, 0 control failures
 Test Summary: 16 successful, 0 failures
-```
+~~~
 
-## Azure DevOps
+Delete the temporary service principal and role assignments, then clear the shell:
 
-The primary Lab 6 pipeline uses Azure CLI tests with workload identity federation. This avoids storing a long-lived client secret in Azure DevOps.
+~~~bash
+unset AZURE_SUBSCRIPTION_ID
+unset AZURE_TENANT_ID
+unset AZURE_CLIENT_ID
+unset AZURE_CLIENT_SECRET
+~~~
 
-The InSpec profile is retained as an additional local compliance-testing exercise.
+The primary Azure DevOps test pipeline uses workload identity federation and does not use this secret-based path.
