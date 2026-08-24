@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: devopsjourney-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: devopsjourney-app
+  template:
+    metadata:
+      labels:
+        app: devopsjourney-app
+    spec:
+      containers:
+        - name: devopsjourney-app
+          image: __IMAGE__
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: APPLICATIONINSIGHTS_CONNECTION_STRING
+              valueFrom:
+                secretKeyRef:
+                  name: appinsights
+                  key: connection-string
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: devopsjourney-app
+spec:
+  type: LoadBalancer
+  selector:
+    app: devopsjourney-app
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
